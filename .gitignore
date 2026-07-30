@@ -1,3 +1,18 @@
+# Local OS files
+.DS_Store
+
+# Project Output Files
+dataset/
+
+
+# 3D Models / Assets
+models/
+textures/
+vegetation/
+hdri_candidates/
+field.hdr
+
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
