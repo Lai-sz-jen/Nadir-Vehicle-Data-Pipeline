@@ -1,6 +1,9 @@
 # Local OS files
 .DS_Store
 
+# PyCharm
+.idea/
+
 # Project Output Files
 dataset/
 
