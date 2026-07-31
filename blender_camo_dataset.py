@@ -16,10 +16,11 @@ v3 更新:支援匯入真實 3D 車模
 免費車模來源:Sketchfab、BlenderKit、Quaternius、Kenney。
 """
 import bpy, random, math, os, shutil
-from mathutils import Vector, Matrix, Quaternion
+from mathutils import Vector
 import bpy_extras
-from config import *
-from landscape import build_landscape, ground_kind_at
+from config import (SEED, RENDER_ENGINE, CYCLES_SAMPLES, RES, EXPOSURE, VEH_TREE_DIST, VEH_VEH_DIST, CLASSES, HDRI_PATH,
+                    HDRI_STRENGTH, USE_NISHITA_SKY, WORLD_STRENGTH, OVERCAST_RATE, CLEAN_OUTPUT, OUT, N_IMAGES, VAL_RATIO)
+from landscape import build_landscape
 from vegetation import build_vegetation, TREE_XY
 from vehicle import load_templates, instance_from_template, make_camo_material, palette_for_location
 from camera import setup_camera, randomize_camera
