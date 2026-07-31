@@ -9,11 +9,11 @@ dataset/
 
 
 # 3D Models / Assets
-models/
-textures/
-vegetation/
-hdri_candidates/
-field.hdr
+assets/vehicle/
+assets/textures/
+assets/vegetation/
+assets/hdri_candidates/
+assets/field.hdr
 
 
 # Byte-compiled / optimized / DLL files

@@ -52,7 +52,7 @@ def do_hdris():
         try:
             files = get_json(f"{API}/files/{slug}")
             url = files["hdri"]["2k"]["hdr"]["url"]
-            download(url, os.path.join(ROOT, "hdri_candidates", f"{slug}_2k.hdr"))
+            download(url, os.path.join(ROOT, "../assets/hdri_candidates", f"{slug}_2k.hdr"))
         except Exception as e:
             print(f"    [略過 {slug}] {e}")
 
@@ -83,7 +83,7 @@ def do_textures():
                     res = files[key].get("2k") or next(iter(files[key].values()))
                     ext = "jpg" if "jpg" in res else next(iter(res.keys()))
                     download(res[ext]["url"], os.path.join(
-                        ROOT, "textures", folder, f"{slug}_{token}_2k.{ext}"))
+                        ROOT, "../assets/textures", folder, f"{slug}_{token}_2k.{ext}"))
             except Exception as e:
                 print(f"    [略過 {slug}] {e}")
 
@@ -91,7 +91,7 @@ def do_textures():
 def _fetch_model(slug, folder):
     files = get_json(f"{API}/files/{slug}")
     node = files["gltf"]["2k"]["gltf"]
-    base = os.path.join(ROOT, "vegetation", folder, slug)
+    base = os.path.join(ROOT, "../assets/vegetation", folder, slug)
     download(node["url"], os.path.join(base, os.path.basename(node["url"])))
     for rel, info in node.get("include", {}).items():
         download(info["url"], os.path.join(base, rel))
@@ -129,7 +129,7 @@ def do_soil():
                 res = files[key].get("2k") or next(iter(files[key].values()))
                 ext = "jpg" if "jpg" in res else next(iter(res.keys()))
                 download(res[ext]["url"], os.path.join(
-                    ROOT, "textures", "soil", f"{slug}_{token}_2k.{ext}"))
+                    ROOT, "../assets/textures", "soil", f"{slug}_{token}_2k.{ext}"))
             got += 1
         except Exception as e:
             print(f"    [略過 {slug}] {e}")
