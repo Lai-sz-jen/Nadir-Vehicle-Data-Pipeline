@@ -32,14 +32,20 @@
 
 **標註原理**:直接從 3D 場景投影計算邊界框,標註 100% 精確,不需人工標記。
 
-### 檔案說明
+### 專案結構與檔案說明
 
-| 檔案 | 用途 |
+本專案已模組化，主要結構如下：
+
+| 檔案 / 資料夾 | 用途 |
 |---|---|
-| `blender_camo_dataset.py` | 主程式,生成影像與標註 |
-| `download_assets.py` | 自動下載 Poly Haven 素材(HDRI、貼圖、植被模型) |
-| `verify_labels.py` | 把標註框畫回影像上,人工檢查是否對準 |
-| `postprocess_noise.py` | 後製加噪點/模糊/壓縮痕跡,縮小合成與真實的差距 |
+| `blender_camo_dataset.py` | 主程式，整合各模組執行影像生成 |
+| `config.py` | 全域參數設定檔（所有設定皆在此修改） |
+| `camera.py`, `landscape.py`, `material.py` 等 | 各功能模組（相機、地表、材質等） |
+| `verify_labels.py` | 驗證工具：將標註框畫回影像，檢查是否對準 |
+| `postprocess_noise.py` | 後製工具：加入噪點與壓縮痕跡提升擬真度 |
+| `tools/` | 包含 `download_assets.py` (自動下載素材) 等輔助工具 |
+| `assets/` | 存放模型 (`vehicle/`)、貼圖 (`textures/`)、植被 (`vegetation/`) 與 HDRI |
+| `dataset/output/` | 預設的生成結果輸出位置 |
 
 ---
 
@@ -74,48 +80,29 @@
 | **macOS** | `/Applications/Blender.app/Contents/MacOS/Blender` |
 | **Linux** | `blender`(若已加入 PATH) |
 
-### 2. 安裝 Python 套件
+### 2. 安裝 Python 虛擬環境 (Conda)
 
-<details open>
-<summary><b>Windows</b>(PowerShell 或 命令提示字元)</summary>
-
-```powershell
-pip install pillow numpy
-```
-</details>
-
-<details>
-<summary><b>macOS / Linux</b></summary>
+我們提供 `blender_env.yml` 來快速建立 conda 虛擬環境。請開啟 Anaconda Prompt 或終端機，執行以下指令：
 
 ```bash
-pip3 install pillow numpy
+# 建立 conda 環境
+conda env create -f blender_env.yml
+
+# 啟動環境
+conda activate blender_env
 ```
-</details>
 
-> 若出現 `externally-managed-environment` 錯誤,改用 `pip install pillow numpy --break-system-packages`,或建立虛擬環境。
-
-### 3. 放置專案資料夾
-
-把整個專案資料夾放到**桌面**,命名為 `dataset_gen`:
-
-| 系統 | 完整路徑 |
-|---|---|
-| **Windows** | `C:\Users\<你的帳號>\Desktop\dataset_gen` |
-| **macOS** | `/Users/<你的帳號>/Desktop/dataset_gen` |
-
-> 程式預設從這個位置讀取素材。若要放在別處,請修改 `blender_camo_dataset.py` 最上方的
-> `MODELS_DIR`、`TEX_DIR`、`VEG_DIR`、`HDRI_PATH`、`OUT` 五個路徑。
-
-### 4. 準備車輛模型
+### 3. 準備車輛模型
 
 車輛模型**需自行準備**(未包含在專案中),依類別放入對應資料夾:
 
 ```
-models/
-├── vehicle/          ← 一般車輛 (class 0),如吉普車、轎車
-│   └── jeep_wrangler.glb
-└── large_vehicle/    ← 大型車輛 (class 1),如悍馬、卡車
-    └── humvee_transport.glb
+assets/
+└── vehicle/
+    ├── vehicle/          ← 一般車輛 (class 0),如吉普車、轎車
+    │   └── jeep_wrangler.glb
+    └── large_vehicle/    ← 大型車輛 (class 1),如悍馬、卡車
+        └── humvee_transport.glb
 ```
 
 支援格式:`.glb` `.gltf` `.obj` `.fbx` `.stl` `.blend`
@@ -132,8 +119,7 @@ models/
 <summary><b>Windows</b></summary>
 
 ```powershell
-cd $HOME\Desktop\dataset_gen
-python download_assets.py
+python tools\download_assets.py
 ```
 </details>
 
@@ -141,35 +127,33 @@ python download_assets.py
 <summary><b>macOS / Linux</b></summary>
 
 ```bash
-cd ~/Desktop/dataset_gen
-python3 download_assets.py
+python3 tools/download_assets.py
 ```
 </details>
 
-下載完成後,從 `hdri_candidates/` 挑一張喜歡的 `.hdr`,**複製並改名為 `field.hdr`** 放在專案根目錄:
+下載完成後,從 `assets/hdri_candidates/` 挑一張喜歡的 `.hdr`,**複製並改名為 `field.hdr`** 放在 `assets/` 目錄中:
 
 ```powershell
 # Windows
-copy hdri_candidates\rural_asphalt_road_2k.hdr field.hdr
+copy assets\hdri_candidates\rural_asphalt_road_2k.hdr assets\field.hdr
 ```
 ```bash
 # macOS / Linux
-cp hdri_candidates/rural_asphalt_road_2k.hdr field.hdr
+cp assets/hdri_candidates/rural_asphalt_road_2k.hdr assets/field.hdr
 ```
 
-> 素材為選用。若沒有 `field.hdr`,程式會自動改用程序化大氣天空;若 `textures/` 為空,會退回程序化色塊。都能正常執行,只是擬真度較低。
+> 素材為選用。若沒有 `field.hdr`,程式會自動改用程序化大氣天空;若 `assets/textures/` 為空,會退回程序化色塊。都能正常執行,只是擬真度較低。
 
 ---
 
 ## 快速開始
 
-先用 **10 張**測試整條管線是否正常。編輯 `blender_camo_dataset.py`,把最上方的 `N_IMAGES` 改為 `10`,然後執行:
+先用 **10 張**測試整條管線是否正常。編輯 `config.py`,把 `N_IMAGES` 改為 `10`,然後執行:
 
 <details open>
 <summary><b>Windows</b></summary>
 
 ```powershell
-cd $HOME\Desktop\dataset_gen
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python blender_camo_dataset.py
 ```
 </details>
@@ -178,7 +162,6 @@ cd $HOME\Desktop\dataset_gen
 <summary><b>macOS</b></summary>
 
 ```bash
-cd ~/Desktop/dataset_gen
 /Applications/Blender.app/Contents/MacOS/Blender --background --python blender_camo_dataset.py
 ```
 </details>
@@ -187,7 +170,6 @@ cd ~/Desktop/dataset_gen
 <summary><b>Linux</b></summary>
 
 ```bash
-cd ~/Desktop/dataset_gen
 blender --background --python blender_camo_dataset.py
 ```
 </details>
@@ -217,14 +199,14 @@ blender --background --python blender_camo_dataset.py
 
 ```powershell
 # Windows
-python verify_labels.py $HOME\Desktop\dataset_gen\output
+python verify_labels.py dataset\output
 ```
 ```bash
 # macOS / Linux
-python3 verify_labels.py ~/Desktop/dataset_gen/output
+python3 verify_labels.py dataset/output
 ```
 
-打開產生的 `output/verify_preview.png`,確認:
+打開產生的 `dataset/output/verify_preview.png`,確認:
 
 - ✅ 每個框都貼合車輛(斜視角那幾張也要包含車身高度)
 - ✅ 車輛輪子著地、車頂朝上(不是側躺或顛倒)
@@ -239,7 +221,7 @@ python3 verify_labels.py ~/Desktop/dataset_gen/output
 
 ### 步驟 1:調整生成張數
 
-編輯 `blender_camo_dataset.py`:
+編輯 `config.py`:
 
 ```python
 N_IMAGES = 2000        # 建議 800~2000
@@ -253,7 +235,6 @@ N_IMAGES = 2000        # 建議 800~2000
 <summary><b>Windows</b></summary>
 
 ```powershell
-cd $HOME\Desktop\dataset_gen
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python blender_camo_dataset.py
 ```
 
@@ -264,7 +245,6 @@ cd $HOME\Desktop\dataset_gen
 <summary><b>macOS</b></summary>
 
 ```bash
-cd ~/Desktop/dataset_gen
 caffeinate -i /Applications/Blender.app/Contents/MacOS/Blender --background --python blender_camo_dataset.py
 ```
 
@@ -279,17 +259,17 @@ caffeinate -i /Applications/Blender.app/Contents/MacOS/Blender --background --py
 
 ```powershell
 # Windows
-python postprocess_noise.py $HOME\Desktop\dataset_gen\output
+python postprocess_noise.py dataset\output
 ```
 ```bash
 # macOS / Linux
-python3 postprocess_noise.py ~/Desktop/dataset_gen/output
+python3 postprocess_noise.py dataset/output
 ```
 
-先預覽效果(不覆寫檔案,產生 `output/noise_preview.png` 對照圖):
+先預覽效果(不覆寫檔案,產生 `dataset/output/noise_preview.png` 對照圖):
 
 ```bash
-python3 postprocess_noise.py ~/Desktop/dataset_gen/output --preview
+python3 postprocess_noise.py dataset/output --preview
 ```
 
 強度可在 `postprocess_noise.py` 最上方調整:
@@ -305,21 +285,21 @@ P_SKIP      = 0.15          # 保持乾淨的比例
 
 ```bash
 pip install ultralytics
-yolo train data=~/Desktop/dataset_gen/output/dataset.yaml model=yolo11n.pt epochs=100 imgsz=640
+yolo train data=dataset/output/dataset.yaml model=yolo11n.pt epochs=100 imgsz=640
 ```
 
 ---
 
 ## 設定速查表
 
-以下參數都在 `blender_camo_dataset.py` 最上方。
+以下參數都在 `config.py` 中。
 
 ### 基本
 
 | 參數 | 預設 | 說明 |
 |---|---|---|
 | `N_IMAGES` | 2000 | 生成張數。測試用 10,正式 800~2000 |
-| `OUT` | `~/Desktop/dataset_gen/output` | 輸出資料夾 |
+| `OUT` | `dataset/output` | 輸出資料夾 |
 | `CLEAN_OUTPUT` | `True` | 每次執行先清空舊資料集,避免殘檔污染 |
 | `RES` | 640 | 影像邊長(像素) |
 | `VAL_RATIO` | 0.2 | 驗證集比例 |
@@ -369,7 +349,7 @@ VIEWPOINTS = [
 
 | 參數 | 預設 | 說明 |
 |---|---|---|
-| `MODELS_DIR` | `~/Desktop/dataset_gen/models` | 車模根目錄 |
+| `MODELS_DIR` | `assets/vehicle` | 車模根目錄 |
 | `APPLY_CAMO` | `True` | 用迷彩蓋過模型原貼圖。已是軍用塗裝的模型可設 `False` |
 | `AUTO_ORIENT` | `True` | 自動把車模躺平 |
 | `MODEL_FIX` | 見程式 | 各車模的手動旋轉微調,格式 `{"檔名.glb": (X, Y, Z)}` |
@@ -390,7 +370,7 @@ VIEWPOINTS = [
 ## 輸出格式
 
 ```
-output/
+dataset/output/
 ├── images/
 │   ├── train/          img_00400.png ...
 │   └── val/            img_00000.png ...
@@ -411,7 +391,7 @@ output/
 **dataset.yaml**:
 
 ```yaml
-path: /Users/xxx/Desktop/dataset_gen/output
+path: <你的專案絕對路徑>/dataset/output
 train: images/train
 val: images/val
 
@@ -444,11 +424,11 @@ Blender 4.2+ 把 Cycles 改為外掛,某些安裝版本未預設啟用。
 
 ### C. 「共載入 0 個車模範本」
 
-車模沒放進 `models/vehicle/` 或 `models/large_vehicle/` 子資料夾(掃描器只看這兩個)。檢查路徑與副檔名。
+車模沒放進 `assets/vehicle/vehicle/` 或 `assets/vehicle/large_vehicle/` 子資料夾(掃描器只看這兩個)。檢查路徑與副檔名。
 
 ### D. 車輛側躺或上下顛倒
 
-在 `MODEL_FIX` 針對該檔名調整(繞車長軸 X 旋轉):
+在 `config.py` 內的 `MODEL_FIX` 針對該檔名調整(繞車長軸 X 旋轉):
 
 ```python
 MODEL_FIX = {
@@ -497,9 +477,7 @@ MODEL_SCALE = {
 
 ### K. `ModuleNotFoundError: No module named 'numpy'` / `'PIL'`
 
-```bash
-pip install pillow numpy
-```
+請確認您已正確啟動 conda 環境，且環境中包含這些套件。
 
 `postprocess_noise.py` 在沒有 NumPy 時會自動改用純 PIL 模式(較慢但可用);`verify_labels.py` 則必須要有 Pillow。
 
