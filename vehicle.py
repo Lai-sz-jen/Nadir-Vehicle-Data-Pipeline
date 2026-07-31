@@ -145,7 +145,6 @@ def instance_from_template(template, idx, cls_id, center, water_rects):
     veh.pass_index = idx + 1
     veh.hide_render = False; veh.hide_viewport = False
     veh.location = (0, 0, 0)
-      # 先擺位 → 才能依所在地面挑迷彩色
 
     def apply_camo() -> None:
         if APPLY_CAMO:
